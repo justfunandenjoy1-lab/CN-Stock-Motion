@@ -28,7 +28,7 @@ jobs:
         run: |
           set -e
           rm -rf build_workspace
-          unzip -o CNStockMotion_v2_1.zip -d build_workspace
+          unzip -o CNStockMotion_v2_2.zip -d build_workspace
           PROJECT_DIR=$(dirname "$(find build_workspace -maxdepth 4 -name 'settings.gradle.kts' | head -n 1)")
           cd "$PROJECT_DIR"
           gradle assembleDebug --no-daemon
