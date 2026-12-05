@@ -3,8 +3,6 @@ name: Build CN Stock Motion APK
 on:
   push:
     branches: [ main, master ]
-  pull_request:
-    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
@@ -26,12 +24,36 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Locate Android Project & Build Debug APK
+        run: |
+          set -e
+          echo "=== Repository Files ==="
+          ls -la
+          if [ -f "CNStockMotion_Fixed.zip" ]; then
+            ZIP_FILE="CNStockMotion_Fixed.zip"
+          else
+            ZIP_FILE=$(find . -maxdepth 2 -name "*CNStockMotion*.zip" | head -n 1)
+          fi
+          if [ -n "$ZIP_FILE" ]; then
+            echo "=== Extracting $ZIP_FILE ==="
+            rm -rf build_workspace
+            unzip -o "$ZIP_FILE" -d build_workspace
+            PROJECT_DIR=$(dirname "$(find build_workspace -maxdepth 4 -name 'settings.gradle.kts' | head -n 1)")
+          else
+            SETTINGS_FILE=$(find . -maxdepth 4 -name "settings.gradle.kts" | head -n 1)
+            if [ -z "$SETTINGS_FILE" ]; then
+              echo "ERROR: settings.gradle.kts বা CNStockMotion_Fixed.zip কিছুই পাওয়া যায়নি!"
+              exit 1
+            fi
+            PROJECT_DIR=$(dirname "$SETTINGS_FILE")
+          fi
+          echo "=== Building in: $PROJECT_DIR ==="
+          cd "$PROJECT_DIR"
+          gradle assembleDebug --no-daemon
 
       - name: Upload CN Stock Motion APK
         uses: actions/upload-artifact@v4
         with:
           name: CNStockMotion-Debug-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: "**/app/build/outputs/apk/debug/*.apk"
           if-no-files-found: error
